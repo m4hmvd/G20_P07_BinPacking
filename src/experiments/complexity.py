@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import matplotlib
 
-matplotlib.use("Agg")  # draw to files, no window needed
+matplotlib.use("Agg")   # draw to files, no window needed
 import matplotlib.pyplot as plt
 
 from algorithms import backtracking
@@ -31,19 +31,11 @@ from core.instance import Instance
 RESULTS = Path("results")
 CAPACITY = 150
 BT_SIZES = [10, 15, 20, 25, 30, 35, 40]  # backtracking with pruning
-NO_PRUNING_SIZES = [
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-]  # backtracking without pruning (grows very fast)
-GA_MA_SIZES = [20, 40, 80, 160, 320]  # GA and MA can go much bigger
+NO_PRUNING_SIZES = [6, 7, 8, 9, 10, 11, 12]  # backtracking without pruning (grows very fast)
+GA_MA_SIZES = [20, 40, 80, 160, 320]     # GA and MA can go much bigger
 INSTANCES_PER_SIZE = 10
-BT_TIME_LIMIT = 10  # seconds per backtracking run
-GA_MA_TIME_LIMIT = 30  # seconds per GA / MA run
+BT_TIME_LIMIT = 10                       # seconds per backtracking run
+GA_MA_TIME_LIMIT = 30                    # seconds per GA / MA run
 
 
 def random_instance(n, seed):
@@ -79,19 +71,10 @@ def run_no_pruning():
     for n in NO_PRUNING_SIZES:
         for seed in range(5):
             rng = random.Random(seed)
-            sizes = [
-                rng.randint(10, 40) for _ in range(n)
-            ]  # small items, so most splits fit
+            sizes = [rng.randint(10, 40) for _ in range(n)]   # small items, so most splits fit
             result = backtracking.solve(Instance(sizes, 100), {"pruning": False}, 60)
-            rows.append(
-                {
-                    "algorithm": "No pruning",
-                    "n": n,
-                    "seed": seed,
-                    "nodes": result.iterations,
-                    "time_ms": round(result.time_s * 1000, 3),
-                }
-            )
+            rows.append({"algorithm": "No pruning", "n": n, "seed": seed,
+                         "nodes": result.iterations, "time_ms": round(result.time_s * 1000, 3)})
             print(f"BT no pruning n={n:2d} seed={seed} nodes={result.iterations}")
     return rows
 
@@ -104,23 +87,19 @@ def run_backtracking():
             instance = random_instance(n, seed)
             result = backtracking.solve(instance, {}, BT_TIME_LIMIT)
             memory = peak_memory_mb(backtracking.solve, instance, {}, BT_TIME_LIMIT)
-            rows.append(
-                {
-                    "algorithm": "Backtracking",
-                    "n": n,
-                    "seed": seed,
-                    "bins": result.num_bins(),
-                    "lower_bound": result.lower_bound,
-                    "status": result.status,
-                    "nodes": result.iterations,
-                    "time_ms": round(result.time_s * 1000, 3),
-                    "peak_mem_mb": round(memory, 4),
-                }
-            )
-            print(
-                f"BT  n={n:3d} seed={seed} bins={result.num_bins()} "
-                f"nodes={result.iterations} time={result.time_s:.3f}s {result.status}"
-            )
+            rows.append({
+                "algorithm": "Backtracking",
+                "n": n,
+                "seed": seed,
+                "bins": result.num_bins(),
+                "lower_bound": result.lower_bound,
+                "status": result.status,
+                "nodes": result.iterations,
+                "time_ms": round(result.time_s * 1000, 3),
+                "peak_mem_mb": round(memory, 4),
+            })
+            print(f"BT  n={n:3d} seed={seed} bins={result.num_bins()} "
+                  f"nodes={result.iterations} time={result.time_s:.3f}s {result.status}")
     return rows
 
 
@@ -151,26 +130,20 @@ def run_ga_ma():
                     print(f"{name} is not written yet, skipping it.")
                     break
                 if result.iterations == 0:
-                    continue  # solved before the first generation: no time per generation
+                    continue   # solved before the first generation: no time per generation
                 memory = peak_memory_mb(solve, instance, params, GA_MA_TIME_LIMIT)
-                rows.append(
-                    {
-                        "algorithm": name,
-                        "n": n,
-                        "seed": seed,
-                        "bins": result.num_bins(),
-                        "generations": result.iterations,
-                        "time_ms": round(result.time_s * 1000, 3),
-                        "ms_per_generation": round(
-                            result.time_s * 1000 / result.iterations, 3
-                        ),
-                        "peak_mem_mb": round(memory, 4),
-                    }
-                )
-                print(
-                    f"{name}  n={n:3d} seed={seed} gens={result.iterations} "
-                    f"ms/gen={result.time_s * 1000 / result.iterations:.2f}"
-                )
+                rows.append({
+                    "algorithm": name,
+                    "n": n,
+                    "seed": seed,
+                    "bins": result.num_bins(),
+                    "generations": result.iterations,
+                    "time_ms": round(result.time_s * 1000, 3),
+                    "ms_per_generation": round(result.time_s * 1000 / result.iterations, 3),
+                    "peak_mem_mb": round(memory, 4),
+                })
+                print(f"{name}  n={n:3d} seed={seed} gens={result.iterations} "
+                      f"ms/gen={result.time_s * 1000 / result.iterations:.2f}")
     return rows
 
 
@@ -189,11 +162,7 @@ def mean_by_n(rows, column, algorithm):
     sizes = sorted({row["n"] for row in rows if row["algorithm"] == algorithm})
     means = []
     for n in sizes:
-        values = [
-            row[column]
-            for row in rows
-            if row["algorithm"] == algorithm and row["n"] == n
-        ]
+        values = [row[column] for row in rows if row["algorithm"] == algorithm and row["n"] == n]
         means.append(sum(values) / len(values))
     return sizes, means
 

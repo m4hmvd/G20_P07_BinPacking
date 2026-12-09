@@ -9,7 +9,7 @@ def find_errors(sizes, capacity, bins):
     bins     -- list of bins; each bin is a list of item positions
     """
     errors = []
-    times_packed = [0] * len(sizes)  # how many times we saw each item
+    times_packed = [0] * len(sizes)   # how many times we saw each item
 
     for b in range(len(bins)):
         load = 0
@@ -20,9 +20,7 @@ def find_errors(sizes, capacity, bins):
             times_packed[item] = times_packed[item] + 1
             load = load + sizes[item]
         if load > capacity:
-            errors.append(
-                f"Bin {b + 1} holds {load}, more than the capacity {capacity}."
-            )
+            errors.append(f"Bin {b + 1} holds {load}, more than the capacity {capacity}.")
 
     for item in range(len(sizes)):
         if times_packed[item] == 0:

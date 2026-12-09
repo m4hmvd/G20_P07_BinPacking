@@ -37,14 +37,12 @@ def solve(instance, params, time_limit_s, seed=None, on_progress=None):
     if params and params.get("pruning") is False:
         use_pruning = False
 
-    bins = []  # the packing being built: item positions in each open bin
-    loads = []  # total size in each open bin
+    bins = []    # the packing being built: item positions in each open bin
+    loads = []   # total size in each open bin
     state = {
-        "best": first_fit_decreasing(
-            sizes, capacity
-        ),  # best packing so far (starts as FFD)
-        "nodes": 0,  # how many search steps we made
-        "stopped": False,  # True if the time limit was hit
+        "best": first_fit_decreasing(sizes, capacity),  # best packing so far (starts as FFD)
+        "nodes": 0,                                     # how many search steps we made
+        "stopped": False,                               # True if the time limit was hit
     }
     # history: (seconds since start, bins in the best packing) each time it improves
     history = [(time.perf_counter() - start, len(state["best"]))]
@@ -65,9 +63,7 @@ def solve(instance, params, time_limit_s, seed=None, on_progress=None):
         # All items placed: keep this packing if it uses fewer bins.
         if k == len(order):
             if len(bins) < len(state["best"]):
-                state["best"] = [
-                    list(b) for b in bins
-                ]  # copy, because bins keeps changing
+                state["best"] = [list(b) for b in bins]   # copy, because bins keeps changing
                 history.append((time.perf_counter() - start, len(bins)))
             return
 
@@ -81,7 +77,7 @@ def solve(instance, params, time_limit_s, seed=None, on_progress=None):
         size = sizes[item]
 
         # Option 1: put the item into an open bin that has room.
-        tried_loads = []  # two bins with the same load give the same result, so try one
+        tried_loads = []   # two bins with the same load give the same result, so try one
         for b in range(len(bins)):
             if loads[b] + size <= capacity and loads[b] not in tried_loads:
                 if use_pruning:
@@ -89,7 +85,7 @@ def solve(instance, params, time_limit_s, seed=None, on_progress=None):
                 bins[b].append(item)
                 loads[b] = loads[b] + size
                 search(k + 1)
-                bins[b].pop()  # undo
+                bins[b].pop()               # undo
                 loads[b] = loads[b] - size  # undo
                 if state["stopped"]:
                     return
@@ -99,8 +95,8 @@ def solve(instance, params, time_limit_s, seed=None, on_progress=None):
             bins.append([item])
             loads.append(size)
             search(k + 1)
-            bins.pop()  # undo
-            loads.pop()  # undo
+            bins.pop()    # undo
+            loads.pop()   # undo
 
     search(0)
 

@@ -14,9 +14,7 @@ class Instance:
             if size <= 0:
                 raise ValueError(f"Item size {size} is not positive.")
             if size > capacity:
-                raise ValueError(
-                    f"Item size {size} is bigger than the bin capacity {capacity}."
-                )
+                raise ValueError(f"Item size {size} is bigger than the bin capacity {capacity}.")
         self.sizes = sizes
         self.capacity = capacity
         self.name = name

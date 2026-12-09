@@ -9,8 +9,8 @@ def first_fit(sizes, capacity, order):
     order    -- item positions in the order to pack them, e.g. [2, 0, 1]
     Returns a list of bins; each bin is a list of item positions.
     """
-    bins = []  # bins[b] = item positions in bin b
-    loads = []  # loads[b] = total size already in bin b
+    bins = []    # bins[b] = item positions in bin b
+    loads = []   # loads[b] = total size already in bin b
 
     for item in order:
         size = sizes[item]
@@ -34,6 +34,6 @@ def first_fit(sizes, capacity, order):
 
 def first_fit_decreasing(sizes, capacity):
     """First Fit after sorting the items from biggest to smallest."""
-    order = list(range(len(sizes)))  # [0, 1, 2, ...]
-    order.sort(key=lambda item: sizes[item], reverse=True)  # biggest item first
+    order = list(range(len(sizes)))                          # [0, 1, 2, ...]
+    order.sort(key=lambda item: sizes[item], reverse=True)   # biggest item first
     return first_fit(sizes, capacity, order)
