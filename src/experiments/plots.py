@@ -1,10 +1,11 @@
-"""Draw the experiment charts from the CSV made by experiments/run_batch.py.
+"""Draw the experiment charts from the CSVs made by experiments/run_batch.py.
 
 All algorithms share the same axes; each point is the mean over all runs
 with that number of items. Charts are saved at 300 DPI for the report.
 
 Run from the src folder:
-    python -m experiments.plots          uses results/batch_results.csv
+    python -m experiments.plots          uses results/batch_results.csv and
+                                         batch_results_seeds5-9.csv (if present)
     python -m experiments.plots quick    uses results/batch_results_quick.csv
 Output in results/: time_vs_n.png, memory_vs_n.png, gap_vs_n.png,
 success_vs_n.png and scalability.png (all four together, log scale for n).
@@ -32,10 +33,16 @@ CHARTS = [
 ]
 
 
-def read_rows(path):
-    """The batch CSV as a list of dicts, with the chart columns as numbers."""
-    with open(path, newline="") as file:
-        rows = list(csv.DictReader(file))
+def read_rows(*paths):
+    """The batch CSVs as one list of dicts, with the chart columns as numbers.
+
+    Backtracking is deterministic, so only its seed-0 run of each instance is kept.
+    """
+    rows = []
+    for path in paths:
+        with open(path, newline="") as file:
+            rows += [row for row in csv.DictReader(file)
+                     if row["algorithm"] != "Backtracking" or row["seed"] == "0"]
     for row in rows:
         for column in ["n", "time_s", "peak_mem_mb", "gap_pct", "success"]:
             row[column] = float(row[column])
@@ -63,11 +70,11 @@ def draw_chart(axes, rows, column, ylabel, title, log_y):
     axes.legend()
 
 
-def make_all_plots(csv_path, out_dir):
-    """Save every chart from csv_path into out_dir; return the saved paths."""
-    rows = read_rows(csv_path)
+def make_all_plots(csv_paths, out_dir):
+    """Save every chart from the csv_paths into out_dir; return the saved paths."""
+    rows = read_rows(*csv_paths)
     if not rows:
-        raise ValueError(f"{csv_path} has no rows. Run experiments/run_batch.py first.")
+        raise ValueError(f"{csv_paths} have no rows. Run experiments/run_batch.py first.")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     saved = []
@@ -98,11 +105,16 @@ def make_all_plots(csv_path, out_dir):
 
 def main():
     """Draw the charts for the full batch, or the quick one if "quick" is given."""
-    csv_path = RESULTS_DIR / ("batch_results_quick.csv" if "quick" in sys.argv else "batch_results.csv")
-    if not csv_path.exists():
-        print(f"{csv_path} not found. Run experiments/run_batch.py first.")
+    if "quick" in sys.argv:
+        csv_paths = [RESULTS_DIR / "batch_results_quick.csv"]
+    else:
+        csv_paths = [RESULTS_DIR / "batch_results.csv"]
+        if (RESULTS_DIR / "batch_results_seeds5-9.csv").exists():
+            csv_paths.append(RESULTS_DIR / "batch_results_seeds5-9.csv")
+    if not csv_paths[0].exists():
+        print(f"{csv_paths[0]} not found. Run experiments/run_batch.py first.")
         return
-    for path in make_all_plots(csv_path, RESULTS_DIR):
+    for path in make_all_plots(csv_paths, RESULTS_DIR):
         print("Saved", path)
 
 

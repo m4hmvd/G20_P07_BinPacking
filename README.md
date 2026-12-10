@@ -180,7 +180,7 @@ cd src
 python -m experiments.tune               # GA parameter grid search -> results/best_params.json
 python -m experiments.run_batch quick    # small batch, about a minute
 python -m experiments.run_batch          # full batch (30+ minutes)
-python -m experiments.plots              # charts from results/batch_results.csv
+python -m experiments.plots              # charts from batch_results.csv + batch_results_seeds5-9.csv
 python -m experiments.plots quick        # charts from the quick batch
 python -m experiments.complexity         # time / nodes / memory growth with n
 ```
@@ -188,7 +188,7 @@ python -m experiments.complexity         # time / nodes / memory growth with n
 | Script | What it does | Output in `results/` |
 |---|---|---|
 | `tune.py` | Tries every combination of population (20, 50), crossover rate (0.6, 0.9) and mutation rate (0.1, 0.3) for the GA on a 20-item instance with 2 seeds | `tuning_results.csv`, `best_params.json` |
-| `run_batch.py` | Runs every algorithm on the examples, random instances (n = 10 to 500, 3 per size) and the first 5 instances of `binpack1`, `binpack5` and `binpack6`; GA and MA with 5 seeds, backtracking once; every algorithm gets the same 10 s per run and stops only at the lower bound or the time limit | `batch_results.csv` (or `_quick.csv`) |
+| `run_batch.py` | Runs every algorithm on the examples, random instances (n = 10 to 500, 3 per size) and the first 5 instances of `binpack1`, `binpack5` and `binpack6`; GA and MA with 5 seeds, backtracking once; every algorithm gets the same 10 s per run and stops only at the lower bound or the time limit. The full batch was run as two batches of 5 seeds (seeds 0–4 in `batch_results.csv`, 5–9 in `batch_results_seeds5-9.csv`) and the charts use both | `batch_results.csv` (or `_quick.csv`) |
 | `plots.py` | Mean time, peak memory, gap to lower bound / best known, and success rate against n, one line per algorithm, 300 DPI | `time_vs_n.png`, `memory_vs_n.png`, `gap_vs_n.png`, `success_vs_n.png`, `scalability.png` |
 | `complexity.py` | Backtracking nodes with and without pruning (compared with the Bell number B(n)); GA/MA time per generation | `complexity_*.csv`, `complexity_backtracking.png`, `complexity_ga_ma.png` |
 
