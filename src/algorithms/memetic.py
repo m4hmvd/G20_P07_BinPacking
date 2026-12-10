@@ -20,7 +20,7 @@ from core.instance import Instance, Result
 def swap_into(
     bin_items: list[int], free: list[int], sizes: list[int], capacity: int
 ) -> bool:
-    """Swap 2-for-2, 2-for-1 or 1-for-1 items between a bin and the free list if the bin gets fuller.
+    """Swap 2-for-2, 2-for-1, 1-for-2 or 1-for-1 items between a bin and the free list if the bin gets fuller.
 
     Returns True if a swap was made (bin_items and free are changed in place).
     """
@@ -28,6 +28,7 @@ def swap_into(
     for take, give in [
         (2, 2),
         (2, 1),
+        (1, 2),
         (1, 1),
     ]:  # take = items out of the bin, give = free items in
         for out in combinations(bin_items, take):
@@ -63,15 +64,7 @@ def local_search(
                 x, free, sizes, capacity
             ):  # keep swapping while this bin gets fuller
                 improved = True
-        for item in sorted(
-            free, key=lambda i: sizes[i], reverse=True
-        ):  # FFD for the leftovers
-            for x in bins:
-                if sum(sizes[i] for i in x) + sizes[item] <= capacity:
-                    x.append(item)
-                    break
-            else:
-                bins.append([item])
+        genetic.reinsert(bins, free, sizes, capacity)  # FFD for the leftovers
         if not improved:
             break
     return bins

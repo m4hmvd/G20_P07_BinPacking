@@ -4,7 +4,7 @@ Written by Yousef Mohiey (248679).
 
 A chromosome is a list of bins and each bin is a list of item positions,
 so every chromosome is a valid packing. The GA uses tournament selection,
-bin-injection crossover, least-filled-bin mutation and elitism. The memetic
+bin-injection crossover (BPCX), least-filled-bins mutation and elitism. The memetic
 algorithm reuses solve() and passes its local search as `improve`.
 """
 
@@ -19,9 +19,20 @@ ELITE = 2   # best packings copied unchanged into the next generation
 
 
 def fitness(bins, sizes, capacity):
-    """Fewer bins is best; among equal bin counts, fuller bins win."""
-    fill = sum((sum(sizes[i] for i in b) / capacity) ** 2 for b in bins)
-    return 1 / len(bins) + fill / len(bins) / 100
+    """Falkenauer's fitness: the mean of (bin load / capacity) squared; 1 only if every bin is full."""
+    return sum((sum(sizes[i] for i in b) / capacity) ** 2 for b in bins) / len(bins)
+
+
+def reinsert(bins, items, sizes, capacity):
+    """Put the items back biggest first, each into the first bin with room (FFD)."""
+    for item in sorted(items, key=lambda i: sizes[i], reverse=True):
+        for b in bins:
+            if sum(sizes[i] for i in b) + sizes[item] <= capacity:
+                b.append(item)
+                break
+        else:
+            bins.append([item])
+    return bins
 
 
 def random_packing(sizes, capacity, rng):
@@ -37,35 +48,22 @@ def pick(population, scores, rng):
     return a if scores[id(a)] >= scores[id(b)] else b
 
 
-def crossover(parent1, parent2, rng):
-    """Copy parent 1, then inject about half of parent 2's bins whole."""
-    child = [b[:] for b in parent1]
-    for injected in parent2:
-        if rng.random() < 0.5:
-            for item in injected:            # remove the injected items from their old bins
-                for b in child:
-                    if item in b:
-                        b.remove(item)
-                        break
-            child.append(injected[:])
-    return [b for b in child if b]           # drop bins that became empty
+def crossover(parent1, parent2, rng, sizes, capacity):
+    """Inject about half of parent 2's bins into parent 1, delete the parent-1 bins
+    that now hold a duplicate item, and put their other items back with FFD."""
+    injected = [b[:] for b in parent2 if rng.random() < 0.5]
+    taken = {i for b in injected for i in b}
+    kept = [b[:] for b in parent1 if taken.isdisjoint(b)]
+    freed = [i for b in parent1 if not taken.isdisjoint(b) for i in b if i not in taken]
+    return reinsert(kept + injected, freed, sizes, capacity)
 
 
-def mutate(bins, sizes, capacity):
-    """Empty the least-filled bin and put its items back with First Fit (biggest first)."""
-    if len(bins) <= 1:
-        return [b[:] for b in bins]
-    bins = [b[:] for b in bins]
-    freed = min(bins, key=lambda b: sum(sizes[i] for i in b))
-    bins.remove(freed)
-    for item in sorted(freed, key=lambda i: sizes[i], reverse=True):
-        for b in bins:
-            if sum(sizes[i] for i in b) + sizes[item] <= capacity:
-                b.append(item)
-                break
-        else:
-            bins.append([item])
-    return bins
+def mutate(bins, sizes, capacity, k=2):
+    """Empty the k least-filled bins and put their items back with FFD."""
+    bins = sorted((b[:] for b in bins), key=lambda b: sum(sizes[i] for i in b))
+    if len(bins) <= k:
+        return bins
+    return reinsert(bins[k:], [i for b in bins[:k] for i in b], sizes, capacity)
 
 
 def solve(instance, params, time_limit_s, seed=None, on_progress=None, improve=None):
@@ -113,7 +111,7 @@ def solve(instance, params, time_limit_s, seed=None, on_progress=None, improve=N
         next_population = [[b[:] for b in p] for p in population[:ELITE]]
         while len(next_population) < population_size:
             p1, p2 = pick(population, scores, rng), pick(population, scores, rng)
-            child = crossover(p1, p2, rng) if rng.random() < crossover_rate else [b[:] for b in p1]
+            child = crossover(p1, p2, rng, sizes, capacity) if rng.random() < crossover_rate else [b[:] for b in p1]
             if rng.random() < mutation_rate:
                 child = mutate(child, sizes, capacity)
             if improve is not None:

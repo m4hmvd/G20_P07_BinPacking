@@ -2,6 +2,8 @@
 
 GA and MA run once per seed; backtracking has no randomness, so it runs once.
 GA/MA settings come from results/best_params.json (written by tune.py) if it exists.
+To keep the comparison fair, every algorithm gets the same time limit and stops only
+at the lower bound or that limit (GA/MA have no generation limit here).
 
 Run from the src folder:
     python -m experiments.run_batch          full batch (can take 30+ minutes)
@@ -23,10 +25,10 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = ROOT / "results"
 DATA_DIR = ROOT / "data"
 
-FULL = {"sizes": [10, 20, 50, 100, 200, 500], "per_size": 3, "seeds": list(range(10)),
-        "time_limit": 10, "orlib": ["binpack1.txt", "binpack5.txt"], "csv": "batch_results.csv"}
+FULL = {"sizes": [10, 20, 50, 100, 200, 500], "per_size": 3, "seeds": list(range(5)),
+        "time_limit": 10, "orlib": ["binpack1.txt", "binpack5.txt", "binpack6.txt"], "csv": "batch_results.csv"}
 QUICK = {"sizes": [10, 20, 50], "per_size": 1, "seeds": [0, 1],
-         "time_limit": 2, "orlib": [], "csv": "batch_results_quick.csv"}
+         "time_limit": 2, "orlib": ["binpack5.txt"], "csv": "batch_results_quick.csv"}
 ORLIB_PER_FILE = 5                              # first 5 instances of each OR-Library file
 CAPACITY, MIN_SIZE, MAX_SIZE = 150, 20, 100     # random instances, like Falkenauer's U set
 
@@ -95,7 +97,7 @@ def run_batch(instances, solvers, best_params, seeds, time_limit_s, csv_path):
         writer.writeheader()
         for instance, source in instances:
             for algorithm, solve in solvers.items():
-                params = best_params.get(algorithm, {})
+                params = {**best_params.get(algorithm, {}), "max_generations": 10**9}  # same time budget for all
                 for seed in seeds[:1] if algorithm == "Backtracking" else seeds:
                     result = run_solver(solve, instance, params, time_limit_s, seed)
                     row = result_row(instance, source, algorithm, seed, result)

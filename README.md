@@ -54,7 +54,7 @@ streamlit run src/gui.py
 
 To stop the app, press `Ctrl+C` in the terminal.
 
-The full guide to every screen and option is in **UserManual.pdf** (exported from `UserManual.docx`).
+The full guide to every screen and option is in **UserManual.pdf**.
 
 ### Quick start
 
@@ -133,10 +133,10 @@ A grouping genetic algorithm in which a chromosome is a list of bins, so every c
 | Part | Choice |
 |---|---|
 | Initial population | one FFD packing + First Fit packings of random item orders |
-| Fitness | `1/bins + fill/bins/100`, where `fill` is the sum of squared bin fill ratios: fewer bins is best, and among equal bin counts fuller bins win |
+| Fitness | Falkenauer's `f = (1/m) * sum((load_j / C)^2)` over the m bins: 1 only when every bin is full, and it rewards a few very full bins plus one nearly empty bin |
 | Selection | tournament of size 2 |
-| Crossover | bin-injection: copy parent 1, then insert about half of parent 2's bins whole, removing their items from their old bins |
-| Mutation | empty the least-filled bin and re-insert its items with First Fit (biggest first) |
+| Crossover | bin-injection (BPCX): insert about half of parent 2's bins into parent 1, delete the parent-1 bins that now hold a duplicate item, and reinsert their other items with FFD |
+| Mutation | empty the 2 least-filled bins and reinsert their items with FFD |
 | Elitism | the best 2 packings are copied unchanged into the next generation |
 | Stopping | lower bound reached, generation limit, or time limit |
 
@@ -149,7 +149,7 @@ The MA is the GA above with a **dominance-based local search** applied to every 
 One local search round works like this:
 
 1. Empty the `b` least-filled bins; their items become *free* items.
-2. For every other bin, swap items with the free list (two bin items for two free items, two for one, or one for one) whenever the swap makes the bin fuller without going over the capacity. A fuller bin *dominates* an emptier one, because it leaves less space to waste.
+2. For every other bin, swap items with the free list (two bin items for two free items, two for one, one for two, or one for one) whenever the swap makes the bin fuller without going over the capacity. A fuller bin *dominates* an emptier one, because it leaves less space to waste.
 3. Pack the free items that are left with First Fit Decreasing.
 
 Up to `i_max` rounds are run, stopping early when a round makes no swap. The result never uses more bins than the packing it started from.
@@ -160,7 +160,7 @@ Up to `i_max` rounds are run, stopping early when a round makes no swap. The res
 | `i_max` | 3 | maximum rounds per packing |
 | GA parameters | as GA | population, generations, crossover and mutation rates |
 
-The local search makes each generation slower than a GA generation but usually saves bins. With the default settings, on the first five OR-Library u120 instances the MA reached the best known number of bins on all five (the GA on two), and on t60_00 it used 21 bins against 22 for the GA.
+The local search makes each generation slower than a GA generation but usually saves bins. See `results/batch_results.csv` for the measured GA and MA results.
 
 ## 6. Datasets
 
@@ -188,7 +188,7 @@ python -m experiments.complexity         # time / nodes / memory growth with n
 | Script | What it does | Output in `results/` |
 |---|---|---|
 | `tune.py` | Tries every combination of population (20, 50), crossover rate (0.6, 0.9) and mutation rate (0.1, 0.3) for the GA on a 20-item instance with 2 seeds | `tuning_results.csv`, `best_params.json` |
-| `run_batch.py` | Runs every algorithm on the examples, random instances (n = 10 to 500, 3 per size) and the first 5 instances of `binpack1` and `binpack5`; GA and MA with 10 seeds, backtracking once; time limit 10 s per run | `batch_results.csv` (or `_quick.csv`) |
+| `run_batch.py` | Runs every algorithm on the examples, random instances (n = 10 to 500, 3 per size) and the first 5 instances of `binpack1`, `binpack5` and `binpack6`; GA and MA with 5 seeds, backtracking once; every algorithm gets the same 10 s per run and stops only at the lower bound or the time limit | `batch_results.csv` (or `_quick.csv`) |
 | `plots.py` | Mean time, peak memory, gap to lower bound / best known, and success rate against n, one line per algorithm, 300 DPI | `time_vs_n.png`, `memory_vs_n.png`, `gap_vs_n.png`, `success_vs_n.png`, `scalability.png` |
 | `complexity.py` | Backtracking nodes with and without pruning (compared with the Bell number B(n)); GA/MA time per generation | `complexity_*.csv`, `complexity_backtracking.png`, `complexity_ga_ma.png` |
 
