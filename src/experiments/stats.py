@@ -1,13 +1,10 @@
-"""Statistics for repeated GA and MA runs.
-
-Written by Yousef Mohiey (248679).
-"""
+"""Summary statistics for repeated runs (used for the GA and MA, 10+ runs each)."""
 
 import statistics
 
 
 def summary(values):
-    """Return mean, median, best, worst and standard deviation."""
+    """Return mean, median, best (min), worst (max) and population standard deviation."""
     return {
         "mean": statistics.mean(values),
         "median": statistics.median(values),

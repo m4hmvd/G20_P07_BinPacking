@@ -1,36 +1,24 @@
-"""Check that a packing is valid."""
+"""Check that a packing is valid: every item packed exactly once, no bin over capacity."""
 
 
 def find_errors(sizes, capacity, bins):
-    """Return a list of problems with a packing. An empty list means it is valid.
-
-    sizes    -- list of item sizes
-    capacity -- how much one bin can hold
-    bins     -- list of bins; each bin is a list of item positions
-    """
+    """Return readable problems with a packing (an empty list means it is valid)."""
     errors = []
-    times_packed = [0] * len(sizes)   # how many times we saw each item
-
-    for b in range(len(bins)):
-        load = 0
-        for item in bins[b]:
-            if item < 0 or item >= len(sizes):
-                errors.append(f"Bin {b + 1} has item {item}, which does not exist.")
-                continue
-            times_packed[item] = times_packed[item] + 1
-            load = load + sizes[item]
+    count = [0] * len(sizes)
+    for b, contents in enumerate(bins, start=1):
+        errors += [f"Bin {b} has item {i}, which does not exist." for i in contents if not 0 <= i < len(sizes)]
+        contents = [i for i in contents if 0 <= i < len(sizes)]
+        for item in contents:
+            count[item] += 1
+        load = sum(sizes[item] for item in contents)
         if load > capacity:
-            errors.append(f"Bin {b + 1} holds {load}, more than the capacity {capacity}.")
-
-    for item in range(len(sizes)):
-        if times_packed[item] == 0:
-            errors.append(f"Item {item} is not packed.")
-        elif times_packed[item] > 1:
-            errors.append(f"Item {item} is packed {times_packed[item]} times.")
-
+            errors.append(f"Bin {b} holds {load}, more than the capacity {capacity}.")
+    for i, c in enumerate(count):
+        if c != 1:
+            errors.append(f"Item {i} is not packed." if c == 0 else f"Item {i} is packed {c} times.")
     return errors
 
 
 def is_valid(sizes, capacity, bins):
-    """Return True if every item is packed exactly once and no bin is over capacity."""
-    return len(find_errors(sizes, capacity, bins)) == 0
+    """True if the packing has no errors."""
+    return not find_errors(sizes, capacity, bins)

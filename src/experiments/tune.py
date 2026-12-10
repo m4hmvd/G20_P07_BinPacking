@@ -1,63 +1,52 @@
-"""GA parameter tuning experiment.
+"""Parameter tuning for the GA (and the MA once it exists).
 
-Written by Yousef Mohiey (248679). Run from the repo root:
+Written by Yousef Mohiey (248679). Run from the src folder:
+    python -m experiments.tune
 
-    python src/experiments/tune.py
-
-It tries a few populations, crossover rates and mutation rates on a fixed
-20-item instance, two seeds each, and writes tuning_results.csv.
+Tries every combination of a few populations, crossover rates and mutation
+rates on a fixed 20-item instance with two seeds, then writes
+results/tuning_results.csv and the best settings to results/best_params.json
+(which the GUI and run_batch.py read).
 """
 
 import csv
-import os
-import sys
+import itertools
+import json
+from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from algorithms import genetic
+from core.instance import Instance
+from core.metrics import summary
 
-from algorithms.genetic import solve
-from experiments.stats import summary
-
-ITEMS = [88, 30, 72, 75, 72, 41, 38, 75, 46, 33,
-         85, 84, 65, 54, 93, 38, 70, 81, 97, 67]
-CAPACITY = 150
+INSTANCE = Instance([88, 30, 72, 75, 72, 41, 38, 75, 46, 33,
+                     85, 84, 65, 54, 93, 38, 70, 81, 97, 67], 150, "tuning_n20")
 SEEDS = [1, 2]
-POPULATIONS = [20, 50]
-CROSSOVERS = [0.6, 0.9]
-MUTATIONS = [0.1, 0.3]
-OUTPUT = os.path.join(os.path.dirname(__file__), "..", "..",
-                      "tuning_results.csv")
+GRID = {"population": [20, 50], "crossover_rate": [0.6, 0.9], "mutation_rate": [0.1, 0.3]}
+GENERATIONS, TIME_LIMIT_S = 100, 3
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "results"
 
 
 def main():
-    """Try every parameter combination and save one CSV row per setting."""
+    """Try every setting, save one CSV row each, and save the best one as JSON."""
     rows = []
-    # Try every population, crossover and mutation combination.
-    for population in POPULATIONS:
-        for crossover in CROSSOVERS:
-            for mutation in MUTATIONS:
-                bins = []
-                # Repeat each setting with two seeds.
-                for seed in SEEDS:
-                    result = solve(ITEMS, CAPACITY, population, 100, 3,
-                                   seed=seed, crossover_rate=crossover,
-                                   mutation_rate=mutation)
-                    bins.append(result.num_bins())
-                s = summary(bins)
-                rows.append([population, crossover, mutation, s["mean"],
-                             s["best"], s["worst"], s["std"]])
+    for values in itertools.product(*GRID.values()):
+        params = dict(zip(GRID, values), max_generations=GENERATIONS)
+        bins = [genetic.solve(INSTANCE, params, TIME_LIMIT_S, seed).num_bins() for seed in SEEDS]
+        s = summary(bins)
+        rows.append({**params, "mean_bins": s["mean"], "best_bins": s["best"],
+                     "worst_bins": s["worst"], "std_bins": s["std"]})
 
-    with open(OUTPUT, "w", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
-        writer.writerow(["population", "crossover", "mutation", "mean_bins",
-                         "best_bins", "worst_bins", "std_bins"])
+    RESULTS_DIR.mkdir(exist_ok=True)
+    with open(RESULTS_DIR / "tuning_results.csv", "w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer.writeheader()
         writer.writerows(rows)
 
-    best = rows[0]
-    for row in rows:
-        if row[3] < best[3]:
-            best = row
-    print("Best:", best)
-    print("Saved", os.path.abspath(OUTPUT))
+    best = min(rows, key=lambda row: row["mean_bins"])   # first one wins ties
+    best_params = {key: best[key] for key in [*GRID, "max_generations"]}
+    (RESULTS_DIR / "best_params.json").write_text(json.dumps({"GA": best_params}, indent=2))
+    print("Best:", best_params, "mean bins", best["mean_bins"])
+    print("Saved", RESULTS_DIR / "tuning_results.csv", "and best_params.json")
 
 
 if __name__ == "__main__":

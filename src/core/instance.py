@@ -1,40 +1,45 @@
-"""The two shared data types: a problem (Instance) and an answer (Result)."""
+"""The shared data types: a problem (Instance) and a solver's answer (Result)."""
 
 
 class Instance:
-    """One bin packing problem: the item sizes and the bin capacity."""
+    """A bin packing problem: whole-number item sizes and a bin capacity."""
 
-    def __init__(self, sizes, capacity, name="unnamed"):
-        """Save the problem data and check that it makes sense."""
-        if capacity <= 0:
-            raise ValueError("Bin capacity must be a positive number.")
-        if len(sizes) == 0:
+    def __init__(self, sizes, capacity, name="unnamed", best_known=None):
+        """Store the problem; raise ValueError if it is not a valid instance."""
+        if not isinstance(capacity, int) or capacity <= 0:
+            raise ValueError(f"Bin capacity must be a positive whole number, not {capacity!r}.")
+        if not sizes:
             raise ValueError("Enter at least one item.")
         for size in sizes:
-            if size <= 0:
-                raise ValueError(f"Item size {size} is not positive.")
+            if not isinstance(size, int) or size <= 0:
+                raise ValueError(f"Item size {size!r} is not a positive whole number.")
             if size > capacity:
                 raise ValueError(f"Item size {size} is bigger than the bin capacity {capacity}.")
-        self.sizes = sizes
+        self.sizes = list(sizes)
         self.capacity = capacity
         self.name = name
+        self.best_known = best_known   # best known bins from a benchmark file, or None
 
 
 class Result:
-    """The answer a solver returns, plus numbers that describe the run."""
+    """A packing (list of bins, each a list of item positions) plus run statistics."""
 
     def __init__(self, algorithm, bins, lower_bound):
-        """Create a result; the solver fills in the other numbers while it runs."""
+        """Create a result; the solver fills in the run numbers."""
         self.algorithm = algorithm
         self.bins = bins
         self.lower_bound = lower_bound
-        self.time_s = 0.0
-        self.peak_mem_mb = 0.0
-        self.iterations = 0
+        self.time_s = 0.0             # seconds
+        self.peak_mem_mb = 0.0        # filled in by core/metrics.py
+        self.iterations = 0           # search nodes (backtracking) or generations (GA/MA)
         self.proven_optimal = False
-        self.status = "time_limit"
-        self.history = []
+        self.status = "time_limit"    # "optimal", "time_limit" or "gen_limit"
+        self.history = []             # how the best solution improved during the run
 
     def num_bins(self):
-        """Return how many bins this packing uses."""
+        """Number of bins used."""
         return len(self.bins)
+
+    def gap(self):
+        """Bins above the lower bound (0 = optimal)."""
+        return len(self.bins) - self.lower_bound
