@@ -4,7 +4,7 @@ A Streamlit application that solves the one-dimensional **bin packing problem** 
 
 1. **Backtracking** (exact branch-and-bound search)
 2. **Genetic algorithm** (GA, a grouping genetic algorithm)
-3. **Memetic algorithm** (MA, the GA plus a local search; *in progress, see below*)
+3. **Memetic algorithm** (MA, the GA plus a dominance-based local search)
 
 Given a list of item sizes and a bin capacity, the goal is to pack every item into as few bins as possible without any bin going over its capacity.
 
@@ -60,7 +60,7 @@ The full guide to every screen and option is in **UserManual.pdf** (exported fro
 
 1. Leave the sidebar on **Manual** with the example items `4, 3, 5, 4, 1, 2, 4` and capacity `8`.
 2. Click **Run and compare**.
-3. Look at the **Bin diagrams**, **Comparison table** and **Convergence** tabs; both algorithms find the optimal 3 bins.
+3. Look at the **Bin diagrams**, **Comparison table** and **Convergence** tabs; all three algorithms find the optimal 3 bins.
 4. Download the results as CSV, JSON or PNG from the **Export** section.
 
 ## 4. Project structure
@@ -80,14 +80,12 @@ G20_P07_BinPacking/
 │   ├── algorithms/
 │   │   ├── backtracking.py     exact branch-and-bound solver
 │   │   ├── genetic.py          grouping genetic algorithm
-│   │   ├── memetic.py          memetic algorithm (in progress)
-│   │   └── local_search.py     (placeholder, currently empty)
+│   │   └── memetic.py          memetic algorithm (GA + local search)
 │   └── experiments/
 │       ├── run_batch.py        runs every algorithm on every test instance -> CSV
 │       ├── plots.py            charts from the batch CSV (time, memory, gap, success)
 │       ├── complexity.py       growth of time, nodes and memory with n
-│       ├── tune.py             GA parameter grid search -> best_params.json
-│       └── stats.py            mean / median / best / worst / std of repeated runs
+│       └── tune.py             GA parameter grid search -> best_params.json
 ├── data/
 │   ├── README.md               description and sources of the datasets
 │   ├── examples/               small hand-made instances (BPPLIB format)
@@ -144,11 +142,25 @@ A grouping genetic algorithm in which a chromosome is a list of bins, so every c
 
 Default parameters: population 20, 100 generations, crossover rate 0.9, mutation rate 0.3.
 
-### Memetic algorithm (`algorithms/memetic.py`): in progress
+### Memetic algorithm (`algorithms/memetic.py`)
 
-The MA is being written by Youssef Adel Harhira. It is planned as the GA above plus a **dominance-based local search** applied to every new packing: `genetic.solve()` already accepts an `improve` function for this, so the MA will be `genetic.solve(..., improve=local_search)`. The GUI already has its parameters (`b`, the local search size, and `i_max`).
+The MA is the GA above with a **dominance-based local search** applied to every packing: to each one in the starting population and to every child before it joins the next generation. It reuses `genetic.solve()` through its `improve` argument, so selection, crossover, mutation, elitism and stopping are the same as in the GA.
 
-Until `memetic.py` defines `solve()`, the GUI shows the MA as disabled and the experiment scripts skip it automatically; nothing else needs to change once it is added.
+One local search round works like this:
+
+1. Empty the `b` least-filled bins; their items become *free* items.
+2. For every other bin, swap items with the free list (two bin items for two free items, two for one, or one for one) whenever the swap makes the bin fuller without going over the capacity. A fuller bin *dominates* an emptier one, because it leaves less space to waste.
+3. Pack the free items that are left with First Fit Decreasing.
+
+Up to `i_max` rounds are run, stopping early when a round makes no swap. The result never uses more bins than the packing it started from.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `b` | 2 | bins emptied in each round |
+| `i_max` | 3 | maximum rounds per packing |
+| GA parameters | as GA | population, generations, crossover and mutation rates |
+
+The local search makes each generation slower than a GA generation but usually saves bins. With the default settings, on the first five OR-Library u120 instances the MA reached the best known number of bins on all five (the GA on two), and on t60_00 it used 21 bins against 22 for the GA.
 
 ## 6. Datasets
 
@@ -175,12 +187,12 @@ python -m experiments.complexity         # time / nodes / memory growth with n
 
 | Script | What it does | Output in `results/` |
 |---|---|---|
-| `tune.py` | Tries every combination of population (20, 50), crossover rate (0.6, 0.9) and mutation rate (0.1, 0.3) on a 20-item instance with 2 seeds | `tuning_results.csv`, `best_params.json` |
-| `run_batch.py` | Runs every algorithm on the examples, random instances (n = 10 to 500) and OR-Library instances; GA/MA with 10 seeds, backtracking once; time limit 10 s | `batch_results.csv` (or `_quick.csv`) |
+| `tune.py` | Tries every combination of population (20, 50), crossover rate (0.6, 0.9) and mutation rate (0.1, 0.3) for the GA on a 20-item instance with 2 seeds | `tuning_results.csv`, `best_params.json` |
+| `run_batch.py` | Runs every algorithm on the examples, random instances (n = 10 to 500, 3 per size) and the first 5 instances of `binpack1` and `binpack5`; GA and MA with 10 seeds, backtracking once; time limit 10 s per run | `batch_results.csv` (or `_quick.csv`) |
 | `plots.py` | Mean time, peak memory, gap to lower bound / best known, and success rate against n, one line per algorithm, 300 DPI | `time_vs_n.png`, `memory_vs_n.png`, `gap_vs_n.png`, `success_vs_n.png`, `scalability.png` |
 | `complexity.py` | Backtracking nodes with and without pruning (compared with the Bell number B(n)); GA/MA time per generation | `complexity_*.csv`, `complexity_backtracking.png`, `complexity_ga_ma.png` |
 
-`run_batch.py` and the GUI read `best_params.json` when it exists, so run `tune.py` first if you want tuned settings.
+`run_batch.py` and the GUI read `best_params.json` when it exists, so run `tune.py` first if you want tuned settings. `tune.py` tunes the GA; the MA uses the same GA settings plus its own `b` and `i_max`.
 
 ## 8. Team
 
@@ -188,12 +200,13 @@ python -m experiments.complexity         # time / nodes / memory growth with n
 |---|---|---|
 | Mahmoud Samir | 257678 | Team leader |
 | Yosef Osama Gad | 255796 | Member |
-| Yousef Mohiey Hamed | 248679 | Member (genetic algorithm, parameter tuning) |
-| Youssef Adel Harhira | 258270 | Member (memetic algorithm) |
+| Yousef Mohiey Hamed | 248679 | Member: genetic algorithm, parameter tuning |
+| Youssef Adel Harhira | 258270 | Member: memetic algorithm |
 
 ## 9. References
 
 - S. Martello and P. Toth (1990), *Knapsack Problems: Algorithms and Computer Implementations*, Wiley (lower bounds L1 and L2).
+- N. Levine and F. Ducatelle (2004), "Ant colony optimization and local search for bin packing and cutting stock problems", *Journal of the Operational Research Society* 55, 705 to 716 (the dominance-based local search idea).
 - E. Falkenauer (1996), "A hybrid grouping genetic algorithm for bin packing", *Journal of Heuristics* 2, 5 to 30.
 - M. Delorme, M. Iori, S. Martello (2018), "BPPLIB: a library for bin packing and cutting stock problems", *Optimization Letters* 12, 235 to 250.
 - OR-Library bin packing data: http://people.brunel.ac.uk/~mastjjb/jeb/orlib/binpackinfo.html
