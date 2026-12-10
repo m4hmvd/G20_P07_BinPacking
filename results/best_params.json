@@ -1,0 +1,8 @@
+{
+  "GA": {
+    "population": 20,
+    "crossover_rate": 0.9,
+    "mutation_rate": 0.1,
+    "max_generations": 100
+  }
+}
