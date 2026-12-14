@@ -200,8 +200,8 @@ python -m experiments.complexity         # time / nodes / memory growth with n
 |---|---|---|
 | Mahmoud Samir | 257678 | Team leader |
 | Yosef Osama Gad | 255796 | Member |
-| Yousef Mohiey Hamed | 248679 | Member: genetic algorithm, parameter tuning |
-| Youssef Adel Harhira | 258270 | Member: memetic algorithm |
+| Yousef Mohiey Hamed | 248679 | Member |
+| Youssef Adel Harhira | 258270 | Member |
 
 ## 9. References
 
